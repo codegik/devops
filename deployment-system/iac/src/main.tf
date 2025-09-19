@@ -44,6 +44,11 @@ resource "kind_cluster" "default" {
         host_port      = 8080
         protocol       = "TCP"
       }
+       extra_port_mappings {
+        container_port = 30700 # Ollama (NodePort)
+        host_port      = 30700
+        protocol       = "TCP"
+      }
     }
   }
 }
@@ -255,7 +260,142 @@ resource "helm_release" "jenkins" {
         - configuration-as-code:latest
         - kubernetes:latest
         - kubernetes-cli:latest
+        - junit:latest
+        - warnings-ng:latest
+        - timestamper:latest
+        - credentials:latest
+        - configuration-as-code-groovy:latest
+        - github:latest
+        - github-branch-source:latest
+        - checks-api:latest
     EOT
   ]
   depends_on = [null_resource.wait_for_cluster]
+}
+
+
+# ------------------------------
+# OLLAMA (Deployment + Service)
+# ------------------------------
+resource "kubernetes_deployment" "ollama" {
+  metadata {
+    name      = "ollama"
+    namespace = kubernetes_namespace.iac.metadata[0].name
+    labels = {
+      app = "ollama"
+    }
+  }
+  spec {
+    replicas = 1
+    selector {
+      match_labels = { app = "ollama" }
+    }
+    template {
+      metadata {
+        labels = { app = "ollama" }
+      }
+      spec {
+        container {
+          name  = "ollama"
+          image = "ollama/ollama:latest"
+          env {
+            name  = "OLLAMA_HOST"
+            value = "0.0.0.0"
+          }
+          port {
+            name           = "http"
+            container_port = 11434
+          }
+          resources {
+            limits = {
+              cpu    = "2"
+              memory = "4Gi"
+            }
+            requests = {
+              cpu    = "500m"
+              memory = "1Gi"
+            }
+          }
+          volume_mount {
+            name       = "ollama-data"
+            mount_path = "/root/.ollama"
+          }
+          # readiness/liveness simples
+          liveness_probe {
+            http_get {
+              path = "/"
+              port = "http"
+            }
+            initial_delay_seconds = 10
+            period_seconds        = 10
+          }
+          readiness_probe {
+            http_get {
+              path = "/"
+              port = "http"
+            }
+            initial_delay_seconds = 5
+            period_seconds        = 5
+          }
+        }
+        volume {
+          name = "ollama-data"
+          empty_dir {}
+        }
+      }
+    }
+  }
+  depends_on = [null_resource.wait_for_cluster]
+}
+
+resource "kubernetes_service" "ollama" {
+  metadata {
+    name      = "ollama"
+    namespace = kubernetes_namespace.iac.metadata[0].name
+  }
+  spec {
+    selector = { app = kubernetes_deployment.ollama.metadata[0].labels.app }
+    port {
+      name       = "http"
+      port       = 11434
+      target_port = 11434
+    }
+    type = "ClusterIP"
+  }
+}
+
+# Optional: Expose NodePort for local testing (not required for in-cluster Jenkins)
+resource "kubernetes_service" "ollama_nodeport" {
+  metadata {
+    name      = "ollama-nodeport"
+    namespace = kubernetes_namespace.iac.metadata[0].name
+  }
+  spec {
+    selector = { app = kubernetes_deployment.ollama.metadata[0].labels.app }
+    port {
+      name        = "http"
+      port        = 11434
+      target_port = 11434
+      node_port   = 30700
+    }
+    type = "NodePort"
+  }
+}
+
+# Pull the model after the Pod is ready
+resource "null_resource" "ollama_pull_model" {
+  triggers = {
+    dep_generation = kubernetes_deployment.ollama.metadata[0].generation
+  }
+  provisioner "local-exec" {
+    command = <<EOT
+      set -e
+      # wait for the Pod to be ready
+      kubectl -n ${kubernetes_namespace.iac.metadata[0].name} rollout status deploy/ollama --timeout=300s
+      # download the model (adjust if you want another DeepSeek)
+      kubectl -n ${kubernetes_namespace.iac.metadata[0].name} exec deploy/ollama -- \
+        sh -lc 'ollama pull deepseek-coder'
+    EOT
+  }
+  depends_on = [kubernetes_deployment.ollama]
 }

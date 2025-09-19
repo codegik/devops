@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="9" failures="5" errors="0" time="0.604">
+  <testsuite name="Books API" errors="0" failures="5" skipped="0" timestamp="2025-09-14T20:15:38" time="0.454" tests="6">
+    <testcase classname="Books API should return empty list initially" name="Books API should return empty list initially" time="0.023">
+      <failure>Error: expect(received).toEqual(expected) // deep equality
+
+Expected: []
+Received: {&quot;books&quot;: []}
+    at Object.toEqual (/home/cdearaujo/Documents/projects/devops/deployment-system/app/backend/tests/books.test.js:8:22)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)</failure>
+    </testcase>
+    <testcase classname="Books API should create a book" name="Books API should create a book" time="0.013">
+      <failure>Error: expect(received).toMatchObject(expected)
+
+- Expected  - 0
++ Received  + 2
+
+  Object {
++   &quot;bookCreated&quot;: Object {
+      &quot;author&quot;: &quot;Author1&quot;,
+      &quot;id&quot;: 1,
+      &quot;title&quot;: &quot;Book1&quot;,
++   },
+  }
+    at Object.toMatchObject (/home/cdearaujo/Documents/projects/devops/deployment-system/app/backend/tests/books.test.js:16:22)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)</failure>
+    </testcase>
+    <testcase classname="Books API should list books" name="Books API should list books" time="0.003">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 1
+Received: undefined
+    at Object.toBe (/home/cdearaujo/Documents/projects/devops/deployment-system/app/backend/tests/books.test.js:22:29)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)</failure>
+    </testcase>
+    <testcase classname="Books API should get a book by id" name="Books API should get a book by id" time="0.003">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: &quot;Book1&quot;
+Received: undefined
+    at Object.toBe (/home/cdearaujo/Documents/projects/devops/deployment-system/app/backend/tests/books.test.js:28:28)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)</failure>
+    </testcase>
+    <testcase classname="Books API should update a book" name="Books API should update a book" time="0.003">
+      <failure>Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: &quot;Updated&quot;
+Received: undefined
+    at Object.toBe (/home/cdearaujo/Documents/projects/devops/deployment-system/app/backend/tests/books.test.js:36:28)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)</failure>
+    </testcase>
+    <testcase classname="Books API should delete a book" name="Books API should delete a book" time="0.005">
+    </testcase>
+  </testsuite>
+  <testsuite name="Backend App" errors="0" failures="0" skipped="0" timestamp="2025-09-14T20:15:39" time="0.116" tests="3">
+    <testcase classname="Backend App GET / should return &quot;Hello Buddy!&quot; message" name="Backend App GET / should return &quot;Hello Buddy!&quot; message" time="0.01">
+    </testcase>
+    <testcase classname="Backend App GET /health should return health status OK" name="Backend App GET /health should return health status OK" time="0.005">
+    </testcase>
+    <testcase classname="Backend App Non-existent routes should return 404 for non-existent routes" name="Backend App Non-existent routes should return 404 for non-existent routes" time="0.007">
+    </testcase>
+  </testsuite>
+</testsuites>
